@@ -16,8 +16,9 @@ $icon=[Drawing.Icon]::FromHandle($bitmap.GetHicon())
 $file=[IO.File]::Create((Join-Path $PSScriptRoot 'Console.ico'))
 try {$icon.Save($file)} finally {$file.Dispose();$icon.Dispose();$g.Dispose();$bitmap.Dispose();$rim.Dispose();$mint.Dispose();$dark.Dispose()}
 $fx="$env:windir\Microsoft.NET\Framework64\v4.0.30319"
-& "$fx\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ /win32icon:Console.ico "/out:$OutputName" /reference:System.Web.Extensions.dll /reference:System.Xaml.dll "/reference:$fx\WPF\PresentationCore.dll" "/reference:$fx\WPF\PresentationFramework.dll" "/reference:$fx\WPF\WindowsBase.dll" Reader.cs History.cs Desktop.cs
+& "$fx\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ /win32icon:Console.ico "/out:$OutputName" /reference:System.Web.Extensions.dll /reference:System.Xaml.dll "/reference:$fx\WPF\PresentationCore.dll" "/reference:$fx\WPF\PresentationFramework.dll" "/reference:$fx\WPF\WindowsBase.dll" Reader.cs History.cs Desktop.cs ConversationMap.cs MapLayout.cs
 if($LASTEXITCODE -ne 0){throw 'Compilation failed'}
 Get-Item -LiteralPath $OutputName | Format-List FullName,Length
+
 
 

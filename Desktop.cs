@@ -14,9 +14,9 @@ using System.Runtime.InteropServices;
 using System.Reflection;
 [assembly: AssemblyTitle("科研终端")]
 [assembly: AssemblyProduct("Research Console")]
-[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.3.1.0")]
 
-class ConsoleWindow : Window {
+partial class ConsoleWindow : Window {
     const string Mint="#64E5B2", Gray="#99ABBF", Paper="#DFE8F3", Surface="#101720", Line="#243141";
     static Brush B(string color) {
         var b=(Brush)new BrushConverter().ConvertFromString(color);
@@ -93,6 +93,7 @@ class ConsoleWindow : Window {
         readonly Button previous,next;
         public Button Pick;
         Result last;
+        public Result VisibleResult { get { return last; } }
         string shownCategory,shownQuery;
         DateTime shownAt;
         readonly TextBlock info=T("",Gray,12);
@@ -241,7 +242,7 @@ class ConsoleWindow : Window {
         if(next==query) return;
         query=next;
         ag.Page=cx.Page=0;
-        if(hours==0) {ag.Filter();cx.Filter();}
+        if(hours==0) {ag.Filter();cx.Filter();UpdateMap();}
         else Reload();
     }
     void ClearSearch() {
@@ -284,7 +285,7 @@ class ConsoleWindow : Window {
             category=categories[i];
             filter.Content=category+"  ▾";
             filter.Foreground=B(i==0?Paper:Mint);
-            if(hours==0) {ag.Filter();cx.Filter();}
+            if(hours==0) {ag.Filter();cx.Filter();UpdateMap();}
             else {ag.Page=cx.Page=0;Reload();}
     }
     void NewSnapshot() {
@@ -294,7 +295,7 @@ class ConsoleWindow : Window {
     }
     readonly DispatcherTimer timer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(2)};
     public ConsoleWindow() {
-        Title="科研终端  ·  Research Console";
+        Title="科研终端  ·  Research Console  v1.3.1";
         FontFamily=new FontFamily("Consolas, Microsoft YaHei UI");
         Width=Math.Min(1180,SystemParameters.WorkArea.Width);
         Height=Math.Min(780,SystemParameters.WorkArea.Height);
@@ -319,6 +320,9 @@ class ConsoleWindow : Window {
         top.Children.Add(state);
         Add(dock,top,Dock.Top);
         var bar=new DockPanel{Margin=new Thickness(0,0,0,12)};
+        switchMap=Btn("对话导图",ToggleMap);
+        switchMap.Margin=new Thickness(0,0,14,0);
+        Add(bar,switchMap,Dock.Left);
         Add(bar,T("关键词   ",Gray,13),Dock.Left);
         Add(bar,Btn("清空",ClearSearch),Dock.Right);
         Add(bar,Btn("搜索",ApplySearch),Dock.Right);
@@ -339,11 +343,12 @@ class ConsoleWindow : Window {
         hint.HorizontalAlignment=HorizontalAlignment.Right;
         foot.Children.Add(hint);
         Add(dock,foot,Dock.Bottom);
-        var columns=new UniformGrid{Columns=2,Rows=1};
+        columns=new UniformGrid{Columns=2,Rows=1};
         ag=new Pane(this,false){Margin=new Thickness(0,0,7,0)};
         cx=new Pane(this,true){Margin=new Thickness(7,0,0,0)};
         columns.Children.Add(ag); columns.Children.Add(cx);
-        dock.Children.Add(columns);
+        views.Children.Add(columns);
+        dock.Children.Add(views);
         PreviewKeyDown+=(s,e)=>{
             if(e.Key==Key.F && Keyboard.Modifiers==ModifierKeys.Control) {
                 e.Handled=true;search.Focus();search.SelectAll();
@@ -354,8 +359,11 @@ class ConsoleWindow : Window {
             } else if(hours==0 && e.Key==Key.Space) {e.Handled=true;if(!e.IsRepeat) Toggle();}
         };
         timer.Tick+=delegate{Refresh();};
-        Loaded+=delegate{Refresh();timer.Start();};
-        Closed+=delegate{delay.Stop();timer.Stop();pending=false;if(running!=null) running.Cancel();};
+        Loaded+=delegate{
+            if(Environment.GetCommandLineArgs().Contains("--map") && map==null) ToggleMap();
+            Refresh();timer.Start();
+        };
+        Closed+=delegate{delay.Stop();timer.Stop();pending=false;if(running!=null) running.Cancel();if(map!=null) map.FlushLayout();};
     }
     void Toggle() {
         if(hours!=0) {NewSnapshot();return;}
@@ -388,6 +396,7 @@ class ConsoleWindow : Window {
             });
             if(paused || token.IsCancellationRequested) return;
             ag.ShowData(rows[0],span!=0); cx.ShowData(rows[1],span!=0);
+            UpdateMap();
             state.Text=span==0?"●  监听中   "+DateTime.Now.ToString("HH:mm:ss"):"截至 "+at.ToLocalTime().ToString("HH:mm:ss");
             state.ToolTip=null;
         } catch(OperationCanceledException) {

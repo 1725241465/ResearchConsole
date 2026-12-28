@@ -29,6 +29,10 @@ class ViewCheck {
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
             var win=(Window)Activator.CreateInstance(typeof(Reader).Assembly.GetType("ConsoleWindow"));
             Call(win,"Refresh");Wait(win);
+            Call(win,"ToggleMap");
+            var map=Field(win,"map");
+            Console.WriteLine(((TextBlock)Field(map,"status")).Text);
+            if(((System.Collections.IList)Field(map,"nodes")).Count==0) throw new Exception("live map empty");
             foreach(int i in new[]{1,2,3,4,5}) {
                 Call(win,"SetRange",i);Wait(win);
                 foreach(string pane in new[]{"ag","cx"}) {
@@ -54,6 +58,8 @@ class ViewCheck {
             box.Text="NO_MATCH_0fd8873e";
             Call(win,"ApplySearch");Wait(win);
             if(((Result)Field(ag,"last")).Total!=0) throw new Exception("Empty search failed");
+            if(((System.Collections.IList)Field(map,"nodes")).Count!=0) throw new Exception("stale map");
+            Call(win,"ToggleMap");
             Call(win,"ClearSearch");Wait(win);
             ((Button)Field(ag,"next")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Wait(win);
