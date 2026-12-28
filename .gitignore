@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.jsonl
+*.log
+*.db
+*.sqlite*
+.env
+.vs/
+bin/
+obj/
+Check.exe
+ViewCheck.exe

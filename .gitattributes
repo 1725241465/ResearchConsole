@@ -1,0 +1,4 @@
+*.exe binary
+*.bak binary
+*.ico binary
+*.bat -text
